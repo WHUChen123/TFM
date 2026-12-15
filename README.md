@@ -2,10 +2,6 @@
 
 [中文复现指南](README.zh-CN.md) · [Experimental protocol](docs/protocol.md) · [Data sources](data_prep/datasets.json) · [Model versions](pgcc/models.py)
 
-This repository implements probe-guided selection of a shared context for a batch of tabular classification queries. It includes Full, Global, VIP-COP and the proposed method, three frozen backbones, the 15-dataset benchmark, pruning ablations and a tolerance sweep.
-
-**Reproduction status.** This is a reconstruction based on the manuscript and the research code. All 15 input projections and splits have been checked. The three real backbones passed CPU checks on WDBC. The complete GPU benchmark has not been rerun. The code generates new measurements. See [protocol decisions](docs/protocol.md) for the split, timing, VIP-COP budget and dataset assumptions before comparing with published numbers.
-
 ## Quick start
 
 Run commands from this directory. Use Python 3.13, pip, curl and a C++ compiler for hnswlib. On Windows, use the MSVC C++ build tools. The core test suite uses generated inputs and runs offline after installation.
@@ -91,6 +87,3 @@ Each plot requires all five timed datasets for a given backbone. Per-job files i
 - [report.py](pgcc/report.py) aggregates measured jobs and generates tables and figures.
 - [tests](tests) checks split integrity, label isolation, sparse MI, selection and reporting.
 
-## Distribution
-
-This source tree contains no model weights, third-party VIP-COP archive, datasets, paper PDF or historical result files. The data and model providers and the optimizer authors retain their respective rights. A license for the project code has not yet been selected.
