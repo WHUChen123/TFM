@@ -11,6 +11,7 @@ import numpy as np
 from .context import CFG, DATASETS
 from .models import WEIGHTS
 from .run import AXES, MAIN
+from .timing import TIMING_VERSION, summarize
 
 LABELS = {"tabpfn35": "TabPFN-3.5", "tabiclv2": "TabICLv2", "tabdpt": "TabDPT-Turbo v1.2"}
 EPS = CFG["epsilon"]
@@ -18,9 +19,12 @@ EPS = CFG["epsilon"]
 
 def validate(path, row):
     folder = path.parent
+    if row.get("timing_version") != TIMING_VERSION:
+        raise ValueError(f"Legacy timing in {path}. Rerun with a fresh --output directory.")
     with np.load(folder / "test.npz") as t, np.load(folder / "indices.npz") as idx:
         if not np.array_equal(t["ids"], idx["T"][: row["queries"]]):
             raise ValueError(f"Unexpected test IDs in {path}")
+        test_ids = t["ids"].tolist()
         if len(t["truth"]) != row["queries"] or row["errors"] != int(
             (t["truth"] != t["predictions"]).sum()
         ):
@@ -30,9 +34,18 @@ def validate(path, row):
         if np.intersect1d(idx["U"], idx["P"]).size or not np.isin(idx["A"], idx["U"]).all():
             raise ValueError(f"Invalid probe partition in {path}")
     entries = [json.loads(line) for line in (folder / "requests.jsonl").read_text().splitlines()]
-    warm = [e["ms"] for i, e in enumerate(entries) if i and len(e["query"]) == CFG["batch"]]
-    if len(warm) != row["warm_batches"] or (warm and not np.isclose(mean(warm), row["warm_ms"])):
-        raise ValueError(f"Timing mismatch in {path}")
+    if [q for entry in entries for q in entry["query"]] != test_ids:
+        raise ValueError(f"Incorrect request sequence in {path}")
+    if not 0 <= row["sampling_s"] <= row["selection_setup_s"]:
+        raise ValueError(f"Sampling duration outside setup in {path}")
+    timings = summarize(row["selection_setup_s"], row["fixed_fit_s"], entries, CFG["batch"])
+    for key, expected in timings.items():
+        actual = row[key]
+        if expected is None or actual is None:
+            if actual != expected:
+                raise ValueError(f"Missing or unexpected {key} in {path}")
+        elif not np.isclose(actual, expected, rtol=1e-10, atol=1e-10):
+            raise ValueError(f"Timing mismatch for {key} in {path}")
     if not np.allclose(
         np.median([e["shape"] for e in entries], axis=0), [row["median_rows"], row["median_cols"]]
     ):
@@ -91,7 +104,7 @@ def figures(records, dest):
         if all(a):
             ablation[m] = [sum(v) for v in a]
         e = [aggregate(records, m, "ours", eps, timed, "errors") for eps in grid]
-        t = [aggregate(records, m, "ours", eps, timed, "warm_ms") for eps in grid]
+        t = [aggregate(records, m, "ours", eps, timed, "amortized_ms") for eps in grid]
         if all(e) and all(t):
             sweep[m] = [sum(v) for v in e], [mean(v) for v in t]
     if not (ablation or sweep):
@@ -127,7 +140,7 @@ def figures(records, dest):
     if sweep:
         write_csv(
             dest / "fig3.csv",
-            ["model", "epsilon", "total_errors", "mean_ms"],
+            ["model", "epsilon", "total_errors", "mean_amortized_ms_5"],
             ([m, *v] for m, series in sweep.items() for v in zip(grid, *series)),
         )
         fig, axes = plt.subplots(
@@ -140,7 +153,7 @@ def figures(records, dest):
             ax.axvline(EPS, color="0.5", ls=":", zorder=0)
             ax.set(title=LABELS[m], xlabel="Tolerance ε (nats)", xticks=grid)
             ax.set_ylabel("Total test errors", color="#254d81")
-            right.set_ylabel("Mean batch time (ms)", color="#c45619")
+            right.set_ylabel("Amortized time (ms/batch)", color="#c45619")
         fig.savefig(dest / "fig3.pdf")
         plt.close(fig)
 
@@ -151,7 +164,11 @@ def report(base, strict=False):
         raise SystemExit(f"No completed runs in {base}")
     dest = base / "report"
     dest.mkdir(exist_ok=True)
-    fields = "model dataset method epsilon queries errors median_rows median_cols warm_batches warm_ms setup_s".split()
+    fields = (
+        "model dataset method epsilon queries errors median_rows median_cols timing_version "
+        "batches amortized_ms total_s first_ms setup_s selection_setup_s sampling_s fixed_fit_s "
+        "online_s online_selection_s warm_batches warm_ms"
+    ).split()
     write_csv(dest / "measurements.csv", fields, ([r[k] for k in fields] for r in records.values()))
     print("Wrote", dest / "measurements.csv", len(records), "runs")
     if base.parent.name == "checks":
@@ -174,12 +191,26 @@ def report(base, strict=False):
     for m in models:
         for method in MAIN:
             e = aggregate(records, m, method, EPS, DATASETS, "errors")
-            t = aggregate(records, m, method, EPS, CFG["timed"], "warm_ms")
-            means.append([m, method, mean(e) if e else "", mean(t) if t else ""])
+            times = [
+                aggregate(records, m, method, EPS, CFG["timed"], key)
+                for key in ("amortized_ms", "warm_ms", "setup_s")
+            ]
+            means.append([m, method, mean(e) if e else "", *(mean(t) if t else "" for t in times)])
     head = ["dataset", *(f"{m}_{k}" for m in models for k in MAIN)]
     write_csv(dest / "table1.csv", head, contexts)
     write_csv(dest / "table2.csv", head, errors)
-    write_csv(dest / "means.csv", ["model", "method", "mean_errors_15", "mean_ms_5"], means)
+    write_csv(
+        dest / "means.csv",
+        [
+            "model",
+            "method",
+            "mean_errors_15",
+            "mean_amortized_ms_5",
+            "mean_warm_ms_5",
+            "mean_setup_s_5",
+        ],
+        means,
+    )
     figures(records, dest)
     print(len(missing), "of 180 main results missing")
     if strict and missing:

@@ -52,9 +52,27 @@ Each of two rounds considers removing one of up to three contiguous groups along
 
 The synthetic grid spans powers of two from 32 to 4,096 rows and 4 to 128 columns with 16 queries. Each point uses a warm-up and the median of three synchronized fit-and-predict runs. Interpolation is linear in log rows, log columns and log time. A quick WDBC check uses only four grid points and one measured repeat. A new profile can change the selected context even with identical sample IDs. Retain `results/profiles` alongside the run metadata for audits.
 
-Fixed methods fit their selected table once. Their preprocessing, fitting and optimization are outside the request timer. Dynamic methods prepare the probe cache and index offline. Timed requests include retrieval, pruning, context assembly, fitting when needed, data transfer and prediction. The implementation synchronizes the device before and after timing. File writes occur afterwards. Instrumentation overhead within the call is included. `setup_s` excludes raw data preparation, model adapter construction and synthetic profiling.
+### Timing v2
 
-Count errors over all test examples including the last partial batch. Take separate row and width medians across requests. Exclude the first request and incomplete batches from warm latency. Average the dataset means with equal weight over the five timing datasets. Their test sets total 5,761 examples. Average error counts over all 15 datasets. Figures use total errors over the five timing datasets. Incomplete jobs never contribute zeros.
+The primary metric is **amortized time per test batch including context selection**. For each dataset and method, let B be the actual number of batches, including the first and any final partial batch. A single test pass defines the reuse horizon. Changing B changes the amortized contribution of offline work.
+
+~~~text
+setup_s       = selection_setup_s + fixed_fit_s
+online_s      = sum(request.ms) / 1000
+total_s       = setup_s + online_s
+amortized_ms  = 1000 * total_s / B
+first_ms      = 1000 * setup_s + first_request.ms
+~~~
+
+Full reuses the supplied table. Global pays once for stratified row sampling and MI ranking. Following [VIP-COp's global selection objective](https://arxiv.org/html/2605.12904v2), VIP-COP uses labeled P as its validation set, selects one fixed table and reuses it. Its measured optimization duration enters `selection_setup_s` once, including work in any unfinished final round. The configured budget is never substituted for elapsed time. Each fixed method pays for assembling and fitting its final context in `fixed_fit_s`.
+
+The dynamic methods charge reference and MI sampling, ranking, probe prediction and index construction to `selection_setup_s`. The shared A and MI sample draw is timed during context creation and charged once to each method that uses it. This `sampling_s` component is already included in `selection_setup_s`. Each adaptive request includes retrieval and pruning, context assembly, fit, transfer and prediction. The CPU selection interval `selection_ms` is nested inside request `ms`. Its sum `online_selection_s` is a component of `online_s`. Adding it again would double count selection.
+
+The device is synchronized at setup, fit and request boundaries. The timer starts from prepared data and an instantiated adapter. It excludes common release preparation and splitting, shared Full projection, synthetic profiling and outer result serialization. Lazy model initialization, instrumentation and any I/O inside optimizer or backbone calls remain included. `total_s` sums measured stages, excluding time between requests.
+
+Report `warm_ms` separately as the mean request time over complete batches of 16 after the first request. For a fixed table this measures repeated predictions. For a dynamic table it includes online selection and fitting. No eligible batch means the warm value is missing. A one-time optimization cost cannot explain a difference in warm latency. Check device, precision, cache state, prediction calls and identical query order before attributing differences to selection.
+
+Average each metric equally across the five timing datasets (5,761 examples), after computing it per dataset. Figure 3 uses `mean_amortized_ms_5`. Count errors over all test examples and compute separate row and width medians across requests. Average error counts over 15 datasets. Figures use total errors over the five timing datasets. Missing jobs never contribute zeros. Use a new output directory for v2. Earlier timings lack this breakdown.
 
 ## Verification scope
 

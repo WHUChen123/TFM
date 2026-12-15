@@ -4,6 +4,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from time import perf_counter
 
 import numpy as np
 
@@ -29,6 +30,7 @@ class Context:
     A: np.ndarray
     rank: np.ndarray
     sources: list
+    sampling_s: float = 0.0
 
     def ranked(self):
         return rank_features(
@@ -72,8 +74,11 @@ def construct(X, y, split, sources, mode="paper"):
     ids = np.unique(active)
     if len(ids) != len(active):
         raise ValueError("Candidate, probe and test rows must be disjoint")
+    # Shared IDs are computed once, but drawing them is part of each consumer's setup.
+    start = perf_counter()
     A = stratified(U, y, CFG["reference_rows"], rng)
     rank = stratified(U, y, CFG["mi_rows"], rng)
+    sampling_s = perf_counter() - start
     classes = np.unique(y[T])
     for part in (U, P, A, rank):
         if not np.array_equal(np.unique(y[part]), classes):
@@ -88,6 +93,7 @@ def construct(X, y, split, sources, mode="paper"):
         features,
         *(np.searchsorted(ids, v) for v in (full, U, P, T, A, rank)),
         sources,
+        sampling_s,
     )
 
 

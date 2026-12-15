@@ -64,15 +64,19 @@ python -m pgcc.report --strict
 
 ## Read results
 
+**Timing v2 includes subtable selection.** For each dataset, divide the one-time preparation cost plus all request durations by the number of test batches. This includes the first and final partial batches. A fixed table is optimized and fitted once. Adaptive retrieval and pruning are timed within each request. The main comparison averages the five dataset-level amortized times equally. Warm request latency remains a separate diagnostic. See [timing definitions](docs/protocol.md#measurements).
+
+Use a new `--output` directory when upgrading from v1. The runner and report reject old timing records to avoid mixing definitions.
+
 `python -m pgcc.report` verifies recorded predictions, shapes and timings. Missing results stay blank. `--strict` exits with a failure when any of the 180 main comparisons is absent.
 
 | Under `results/runs/paper/report/` | Contents |
 |---|---|
 | `table1.csv` | Median context rows × median retained columns for every method and model |
 | `table2.csv` | Misclassified test examples |
-| `means.csv` | Equal-weight mean errors over 15 datasets and warm batch latency over five |
+| `means.csv` | Mean errors over 15 datasets, amortized ms/batch, warm ms/batch and setup seconds over five |
 | `fig2.csv` and `fig2.pdf` | Total errors for KNN only, columns only, rows only and joint pruning |
-| `fig3.csv` and `fig3.pdf` | Tolerance versus total errors and mean warm latency |
+| `fig3.csv` and `fig3.pdf` | Tolerance versus total errors and mean amortized time including selection |
 | `measurements.csv` and `missing.csv` | Run details and outstanding main comparisons |
 
 Each plot requires all five timed datasets for a given backbone. Per-job files include `indices.npz`, `test.npz`, `metrics.json`, `audit.json` and `requests.jsonl`. Dynamic jobs save `probes.npz`, fixed jobs save `fixed.npz`. Search traces identify original row and feature IDs. `removed` contains positional indices into the initial ranked rows or columns. Test labels and row IDs are local artifacts. Review redistribution terms before sharing any results.

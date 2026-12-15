@@ -1,9 +1,11 @@
 """Offline checks with generated data. No checkpoint or external API is needed."""
 
+import csv
 import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
@@ -12,9 +14,10 @@ from scipy.sparse import csr_matrix
 from data_prep.splits import make_split
 from pgcc.context import CFG, DATASETS, construct
 from pgcc.models import Demo
-from pgcc.report import aggregate, figures, report
-from pgcc.run import AXES, main
+from pgcc.report import aggregate, figures, report, validate
+from pgcc.run import AXES, evaluate, main
 from pgcc.selector import Selector, block, rank_features
+from pgcc.timing import TIMING_VERSION, summarize
 
 
 def example():
@@ -107,18 +110,119 @@ class ProtocolTests(unittest.TestCase):
             report(base)
             row = json.loads((base / "demo/wdbc/ours-0.02/metrics.json").read_text())
             self.assertEqual((row["queries"], row["batches"], row["warm_batches"]), (33, 3, 1))
+            self.assertGreater(row["online_selection_s"], 0)
+            self.assertEqual(row["fixed_fit_s"], 0)
+            self.assertAlmostEqual(row["total_s"], row["setup_s"] + row["online_s"])
+            self.assertAlmostEqual(row["amortized_ms"], 1000 * row["total_s"] / 3)
+            path = base / "demo/wdbc/ours-0.02/metrics.json"
+            with self.assertRaisesRegex(ValueError, "amortized_ms"):
+                validate(path, dict(row, amortized_ms=row["amortized_ms"] + 1))
+            with self.assertRaisesRegex(ValueError, "Legacy timing"):
+                validate(path, dict(row, timing_version=TIMING_VERSION - 1))
             self.assertIsNone(aggregate({}, "tabdpt", "ours", 0.02, CFG["timed"], "errors"))
+
+    def test_vip_is_charged_once_before_three_predictions(self):
+        data = construct(*example(), [])
+        data.X = np.tile(data.X, (1, 5))  # Force real selection branch instead of WDBC identity.
+        data.col_ids = np.arange(data.X.shape[1])
+        data.T = data.T[:33]
+        clock = [0.0]
+
+        def select(*args, **kwargs):
+            clock[0] += 6.0
+            return np.arange(kwargs["rows"]), np.arange(kwargs["cols"])
+
+        class TimedModel(Demo):
+            def fit(self, *args, **kwargs):
+                clock[0] += 1.0
+                super().fit(*args, **kwargs)
+
+            def predict_proba(self, *args, **kwargs):
+                clock[0] += 0.125
+                return super().predict_proba(*args, **kwargs)
+
+        with (
+            TemporaryDirectory() as folder,
+            patch("pgcc.run.create", return_value=TimedModel()),
+            patch("pgcc.run.perf_counter", side_effect=lambda: clock[0]),
+            patch("pgcc.vip.select_vip", side_effect=select) as solver,
+        ):
+            evaluate(
+                SimpleNamespace(limit=3, model="demo"),
+                "test",
+                data,
+                "vip",
+                0.02,
+                Path(folder),
+                None,
+                {},
+            )
+            solver.assert_called_once()
+            row = json.loads((Path(folder) / "metrics.json").read_text())
+            self.assertEqual(row["selection_setup_s"], 6)
+            self.assertEqual(row["fixed_fit_s"], 1)
+            self.assertEqual(row["warm_ms"], 125)
+            self.assertEqual(row["first_ms"], 7125)
+            self.assertEqual(row["total_s"], 7.375)
+            self.assertAlmostEqual(row["amortized_ms"], 7375 / 3)
+
+    def test_single_dynamic_batch_has_no_warm_latency(self):
+        batch = dict(query=[1, 2], ms=80, selection_ms=40, warm=False)
+        row = summarize(0.5, 0, [batch], 16)
+        self.assertIsNone(row["warm_ms"])
+        self.assertEqual(row["amortized_ms"], 580)
+        self.assertEqual(row["online_selection_s"], 0.04)
+        with self.assertRaises(ValueError):
+            summarize(0.5, 0, [dict(batch, selection_ms=81)], 16)
 
     def test_figure_writer(self):
         records = {}
         for d in CFG["timed"]:
             for k in AXES:
                 for eps in CFG["sweep_epsilon"]:
-                    records["tabdpt", d, k, eps] = dict(errors=10, warm_ms=5.0)
+                    records["tabdpt", d, k, eps] = dict(errors=10, warm_ms=5.0, amortized_ms=71.0)
         with TemporaryDirectory() as folder:
             figures(records, Path(folder))
+            self.assertEqual(
+                (Path(folder) / "fig3.csv").read_text().splitlines()[1].split(",")[-1], "71.0"
+            )
             for name in ("fig2", "fig3"):
                 self.assertTrue((Path(folder) / (name + ".pdf")).read_bytes().startswith(b"%PDF"))
+
+    def test_means_separate_warm_and_amortized_costs(self):
+        records = {
+            ("tabdpt", d, "vip", 0.02): dict(
+                model="tabdpt",
+                dataset=d,
+                method="vip",
+                epsilon=0.02,
+                queries=32,
+                timing_version=TIMING_VERSION,
+                sampling_s=0,
+                **summarize(
+                    0.15,
+                    0.03,
+                    [
+                        dict(query=list(range(16)), ms=10 + i, selection_ms=0, warm=False),
+                        dict(query=list(range(16, 32)), ms=10 + i, selection_ms=0, warm=True),
+                    ],
+                    16,
+                ),
+                errors=3,
+                median_rows=1024,
+                median_cols=128,
+            )
+            for i, d in enumerate(CFG["timed"])
+        }
+        with TemporaryDirectory() as folder, patch("pgcc.report.collect", return_value=records):
+            base = Path(folder) / "runs" / "paper"
+            base.mkdir(parents=True)
+            report(base)
+            with (base / "report/means.csv").open(encoding="utf8") as f:
+                vip = next(row for row in csv.DictReader(f) if row["method"] == "vip")
+            self.assertEqual(float(vip["mean_amortized_ms_5"]), 102)
+            self.assertEqual(float(vip["mean_warm_ms_5"]), 12)
+            self.assertEqual(vip["mean_errors_15"], "")
 
 
 if __name__ == "__main__":

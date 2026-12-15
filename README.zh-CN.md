@@ -60,4 +60,10 @@ python -m pgcc.report --strict
 - `results/runs/paper/report/` 下的 `table1.csv`、`table2.csv` 和 `means.csv` 分别保存上下文规模、错误数和跨数据集均值。某个模型的五个计时数据集所需实验齐全时，还会生成对应的 `fig2.pdf`、`fig3.pdf` 和绘图数据。
 - 每次运行保留最终划分 `indices.npz`、预测 `test.npz`、逐批记录 `requests.jsonl` 和调用记录 `audit.json`。汇总时会核对错误数、批次耗时和上下文中位数。测试标签仅用于数据划分和结果评估。
 
+## 4. 计时口径
 
+**计时协议 v2 把选表计入每批摊销耗时。** 每个数据集的 `amortized_ms` 等于 1000 ×（一次性准备秒数 + 所有请求秒数）÷ 实际批次数。每批最多 16 条，首批和末尾不足 16 条的批次都计入。固定方法只选表、拟合一次，动态方法把探针缓存和索引构建计入准备，逐批检索与剪枝计入在线请求。五个数据集等权平均后写入 `means.csv` 的 `mean_amortized_ms_5`，图 3 使用同一口径。
+
+`warm_ms` 单独反映首批之后完整批次的在线耗时。它包含动态选表，固定方法的离线优化不会重复计入。`first_ms` 包含一次性准备和第一批。`online_selection_s` 已包含在 `online_s` 中，不能再次相加。详细边界见[计时说明](docs/protocol.md#measurements)。
+
+旧记录缺少计时分项，无法与新版混用。升级后请对运行和汇总命令指定相同的新目录，例如 `--output results-v2`。

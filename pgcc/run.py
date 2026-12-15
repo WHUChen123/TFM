@@ -15,17 +15,22 @@ from .context import CFG, DATASETS, read_context
 from .models import WEIGHTS, create
 from .profile import identity, save, surface
 from .selector import Selector, block
+from .timing import TIMING_VERSION, summarize
 
 AXES = {"knn": (), "columns": (1,), "rows": (0,), "ours": (0, 1)}
 MAIN = ("full", "global", "vip", "ours")
 
 
+def use_full(data, method):
+    return method == "full" or (
+        len(data.full) <= CFG["reference_rows"] and data.X.shape[1] <= CFG["teacher_width"]
+    )
+
+
 def fixed(model, data, slug, method, out):
     features = np.arange(data.X.shape[1])
-    if method == "full":
-        return data.full, features
     # Table 1 gives WDBC all 313 rows for all fixed methods.
-    if len(data.full) <= CFG["reference_rows"] and len(features) <= CFG["teacher_width"]:
+    if use_full(data, method):
         return data.full, features
     if method == "global":
         return data.A, data.ranked()
@@ -48,35 +53,44 @@ def fixed(model, data, slug, method, out):
     return data.U[idx], cols
 
 
-def prepare_selector(model, data, out):
+def prepare_selector(model, data):
     cols = data.ranked()
     model.fit(block(data.X, data.A, cols), data.y[data.A], phase="probe")
     targets = model.predict_proba(block(data.X, data.P, cols), phase="probe").astype(float)
     if not np.array_equal(model.classes_, np.arange(targets.shape[1])):
         raise ValueError("Unexpected class order")
     targets /= targets.sum(axis=1, keepdims=True)
-    np.savez(
-        out / "probes.npz",
-        ids=data.row_ids[data.P],
-        features=data.col_ids[cols],
-        probabilities=targets,
-    )
     return Selector(data.X, data.y, data.U, data.P, data.A, cols, targets, CFG, CFG["seed"])
 
 
 def evaluate(args, slug, data, method, epsilon, out, profile, meta):
     model = create(args)
+    dynamic = method in AXES
+    sampling_s = (
+        data.sampling_s if dynamic or (method == "global" and not use_full(data, method)) else 0.0
+    )
     model.synchronize()
     start = perf_counter()
-    dynamic = method in AXES
     if dynamic:
-        selector = prepare_selector(model, data, out)
+        selector = prepare_selector(model, data)
     else:
         rows, cols = fixed(model, data, slug, method, out)
-        model.fit(block(data.X, rows, cols), data.y[rows], phase="final", cache=True)
-        np.savez(out / "fixed.npz", rows=data.row_ids[rows], features=data.col_ids[cols])
     model.synchronize()
-    setup = perf_counter() - start
+    selected = perf_counter()
+    selection_setup_s = sampling_s + (selected - start)
+    fixed_fit_s = 0.0
+    if dynamic:
+        np.savez(
+            out / "probes.npz",
+            ids=data.row_ids[data.P],
+            features=data.col_ids[selector.cols],
+            probabilities=selector.targets,
+        )
+    else:
+        model.fit(block(data.X, rows, cols), data.y[rows], phase="final", cache=True)
+        model.synchronize()
+        fixed_fit_s = perf_counter() - selected
+        np.savez(out / "fixed.npz", rows=data.row_ids[rows], features=data.col_ids[cols])
     times, shapes, predictions = [], [], []
     size = CFG["batch"]
     test = data.T[: args.limit * size] if args.limit else data.T
@@ -85,20 +99,28 @@ def evaluate(args, slug, data, method, epsilon, out, profile, meta):
             ids = test[offset : offset + size]
             model.synchronize()
             start = perf_counter()
+            selection_ms = 0.0
             if dynamic:
                 batch = selector.initial(block(data.X, ids, selector.cols))
                 rows, cols, trace = batch.select(profile, epsilon, AXES[method])
+                selection_ms = (perf_counter() - start) * 1000
                 model.fit(block(data.X, rows, cols), data.y[rows], phase="final")
             probs = model.predict_proba(block(data.X, ids, cols), phase="final")
             pred = model.classes_[probs.argmax(axis=1)]
             model.synchronize()
             ms = (perf_counter() - start) * 1000
             warm = offset > 0 and len(ids) == size
-            if warm:
-                times.append(ms)
             predictions.append(pred)
             shapes.append((len(rows), len(cols)))
-            entry = dict(query=data.row_ids[ids].tolist(), shape=shapes[-1], ms=ms, warm=warm)
+            entry = dict(
+                query=data.row_ids[ids].tolist(),
+                shape=shapes[-1],
+                ms=ms,
+                warm=warm,
+                selection_ms=selection_ms,
+            )
+            # Avoid retaining every search trace in memory.
+            times.append(entry.copy())
             if dynamic:
                 if not np.isin(rows, data.U).all():
                     raise ValueError("Selected rows outside U")
@@ -122,13 +144,11 @@ def evaluate(args, slug, data, method, epsilon, out, profile, meta):
     result = dict(
         **meta,
         queries=len(test),
-        batches=len(shapes),
+        sampling_s=sampling_s,
         errors=int(np.sum(predictions != truth)),
         median_rows=float(np.median(np.array(shapes)[:, 0])),
         median_cols=float(np.median(np.array(shapes)[:, 1])),
-        warm_batches=len(times),
-        warm_ms=float(np.mean(times)) if times else None,
-        setup_s=setup,
+        **summarize(selection_setup_s, fixed_fit_s, times, size),
     )
     save(out / "metrics.json", result)
     print(
@@ -140,6 +160,7 @@ def evaluate(args, slug, data, method, epsilon, out, profile, meta):
         "errors /",
         len(test),
         "queries",
+        f"{result['amortized_ms']:.2f} ms/batch incl. setup",
         flush=True,
     )
 
@@ -181,6 +202,7 @@ def run(args):
                 data = read_context(args.data, slug, args.split)
                 previous = slug
             meta = dict(
+                timing_version=TIMING_VERSION,
                 dataset=slug,
                 model=args.model,
                 method=method,
