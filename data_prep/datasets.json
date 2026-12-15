@@ -1,0 +1,330 @@
+{
+  "seeds": [
+    11
+  ],
+  "reference_size": 1024,
+  "rank_sample_size": 8192,
+  "quantile_bins": 8,
+  "datasets": {
+    "wdbc": {
+      "name": "WDBC",
+      "release": "UCI 17",
+      "source": "https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic",
+      "total": 569,
+      "width": 30,
+      "classes": 2,
+      "sizes": {
+        "U": 313,
+        "P": 64,
+        "V": 96,
+        "T": 96
+      },
+      "train_end": null,
+      "format": "uci_wdbc",
+      "storage": "dense",
+      "urls": [
+        "https://archive.ics.uci.edu/ml/machine-learning-databases/breast-cancer-wisconsin/wdbc.data"
+      ],
+      "target": "diagnosis at column 2"
+    },
+    "bioresponse": {
+      "name": "Bioresponse",
+      "release": "OpenML 45019",
+      "source": "https://www.openml.org/d/45019",
+      "total": 3434,
+      "width": 419,
+      "classes": 2,
+      "sizes": {
+        "U": 2200,
+        "P": 256,
+        "V": 320,
+        "T": 658
+      },
+      "train_end": null,
+      "format": "openml",
+      "storage": "dense",
+      "openml_id": 45019,
+      "target": "OpenML default_target_attribute"
+    },
+    "satimage": {
+      "name": "Satimage",
+      "release": "LIBSVM",
+      "source": "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/multiclass.html",
+      "total": 6435,
+      "width": 36,
+      "classes": 6,
+      "sizes": {
+        "U": 3411,
+        "P": 512,
+        "V": 512,
+        "T": 2000
+      },
+      "train_end": 4435,
+      "format": "svm",
+      "storage": "dense",
+      "urls": [
+        "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/multiclass/satimage.scale",
+        "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/multiclass/satimage.scale.t"
+      ],
+      "target": "leading LIBSVM label"
+    },
+    "gisette": {
+      "name": "Gisette",
+      "release": "UCI 170",
+      "source": "https://archive.ics.uci.edu/dataset/170/gisette",
+      "total": 7000,
+      "width": 5000,
+      "classes": 2,
+      "sizes": {
+        "U": 4464,
+        "P": 512,
+        "V": 1024,
+        "T": 1000
+      },
+      "train_end": 6000,
+      "format": "uci_gisette",
+      "storage": "dense",
+      "urls": [
+        "https://archive.ics.uci.edu/static/public/170/gisette.zip"
+      ],
+      "target": "separate .labels file"
+    },
+    "usps": {
+      "name": "USPS",
+      "release": "LIBSVM",
+      "source": "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/multiclass.html",
+      "total": 9298,
+      "width": 256,
+      "classes": 10,
+      "sizes": {
+        "U": 5755,
+        "P": 512,
+        "V": 1024,
+        "T": 2007
+      },
+      "train_end": 7291,
+      "format": "svm",
+      "storage": "dense",
+      "urls": [
+        "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/multiclass/usps.bz2",
+        "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/multiclass/usps.t.bz2"
+      ],
+      "target": "leading LIBSVM label"
+    },
+    "magic": {
+      "name": "MAGIC Telescope",
+      "release": "OpenML 44125",
+      "source": "https://www.openml.org/d/44125",
+      "total": 13376,
+      "width": 10,
+      "classes": 2,
+      "sizes": {
+        "U": 10000,
+        "P": 512,
+        "V": 1024,
+        "T": 1840
+      },
+      "train_end": null,
+      "format": "openml",
+      "storage": "dense",
+      "openml_id": 44125,
+      "target": "OpenML default_target_attribute"
+    },
+    "protein": {
+      "name": "Protein",
+      "release": "LIBSVM",
+      "source": "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/multiclass.html",
+      "total": 24387,
+      "width": 357,
+      "classes": 3,
+      "sizes": {
+        "U": 16230,
+        "P": 512,
+        "V": 1024,
+        "T": 4096
+      },
+      "train_end": 17766,
+      "format": "svm",
+      "storage": "dense",
+      "urls": [
+        "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/multiclass/protein.bz2",
+        "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/multiclass/protein.t.bz2"
+      ],
+      "target": "leading LIBSVM label"
+    },
+    "miniboone": {
+      "name": "MiniBooNE",
+      "release": "OpenML 44128",
+      "source": "https://www.openml.org/d/44128",
+      "total": 72998,
+      "width": 50,
+      "classes": 2,
+      "sizes": {
+        "U": 67366,
+        "P": 512,
+        "V": 1024,
+        "T": 4096
+      },
+      "train_end": null,
+      "format": "openml",
+      "storage": "dense",
+      "openml_id": 44128,
+      "target": "OpenML default_target_attribute"
+    },
+    "real_sim": {
+      "name": "Real Sim",
+      "release": "LIBSVM",
+      "source": "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/binary.html",
+      "total": 72309,
+      "width": 20958,
+      "classes": 2,
+      "sizes": {
+        "U": 66677,
+        "P": 512,
+        "V": 1024,
+        "T": 4096
+      },
+      "train_end": null,
+      "format": "svm",
+      "storage": "csr",
+      "urls": [
+        "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/binary/real-sim.bz2"
+      ],
+      "target": "leading LIBSVM label"
+    },
+    "epsilon": {
+      "name": "Epsilon",
+      "release": "LIBSVM",
+      "source": "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/binary.html",
+      "total": 500000,
+      "width": 2000,
+      "classes": 2,
+      "sizes": {
+        "U": 398464,
+        "P": 512,
+        "V": 1024,
+        "T": 4096
+      },
+      "train_end": 400000,
+      "format": "svm",
+      "storage": "dense",
+      "urls": [
+        "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/binary/epsilon_normalized.bz2",
+        "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/binary/epsilon_normalized.t.bz2"
+      ],
+      "target": "leading LIBSVM label",
+      "fallback": {
+        "url": "https://storage.mds.yandex.net/get-devtools-opensource/250854/epsilon.tar.gz",
+        "md5": "5bbfac403ac673da7d7ee84bd532e973",
+        "source": "https://github.com/catboost/catboost/blob/master/catboost/python-package/catboost/datasets.py",
+        "format": "catboost_tsv_from_normalized_libsvm"
+      }
+    },
+    "covertype": {
+      "name": "Covertype",
+      "release": "UCI 31",
+      "source": "https://archive.ics.uci.edu/dataset/31/covertype",
+      "total": 581012,
+      "width": 54,
+      "classes": 7,
+      "sizes": {
+        "U": 500000,
+        "P": 512,
+        "V": 1024,
+        "T": 4096
+      },
+      "train_end": null,
+      "format": "uci_csv",
+      "storage": "dense",
+      "urls": [
+        "https://archive.ics.uci.edu/ml/machine-learning-databases/covtype/covtype.data.gz"
+      ],
+      "target": "last CSV field"
+    },
+    "higgs": {
+      "name": "HIGGS",
+      "release": "UCI 280",
+      "source": "https://archive.ics.uci.edu/dataset/280/higgs",
+      "total": 11000000,
+      "width": 28,
+      "classes": 2,
+      "sizes": {
+        "U": 1000000,
+        "P": 512,
+        "V": 1024,
+        "T": 4096
+      },
+      "train_end": 10500000,
+      "format": "uci_csv",
+      "storage": "dense",
+      "urls": [
+        "https://archive.ics.uci.edu/ml/machine-learning-databases/00280/HIGGS.csv.gz"
+      ],
+      "target": "first CSV field"
+    },
+    "susy": {
+      "name": "SUSY",
+      "release": "UCI 279",
+      "source": "https://archive.ics.uci.edu/dataset/279/susy",
+      "total": 5000000,
+      "width": 18,
+      "classes": 2,
+      "sizes": {
+        "U": 2000000,
+        "P": 512,
+        "V": 1024,
+        "T": 4096
+      },
+      "train_end": 4500000,
+      "format": "uci_csv",
+      "storage": "dense",
+      "urls": [
+        "https://archive.ics.uci.edu/ml/machine-learning-databases/00279/SUSY.csv.gz"
+      ],
+      "target": "first CSV field"
+    },
+    "webspam": {
+      "name": "Webspam",
+      "release": "LIBSVM",
+      "source": "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/binary.html",
+      "total": 350000,
+      "width": 254,
+      "classes": 2,
+      "sizes": {
+        "U": 344368,
+        "P": 512,
+        "V": 1024,
+        "T": 4096
+      },
+      "train_end": null,
+      "format": "svm",
+      "storage": "dense",
+      "urls": [
+        "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/binary/webspam_wc_normalized_unigram.svm.xz"
+      ],
+      "target": "leading LIBSVM label"
+    },
+    "ijcnn1": {
+      "name": "IJCNN1",
+      "release": "LIBSVM",
+      "source": "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/binary.html",
+      "total": 141691,
+      "width": 22,
+      "classes": 2,
+      "sizes": {
+        "U": 48454,
+        "P": 512,
+        "V": 1024,
+        "T": 4096
+      },
+      "train_end": 49990,
+      "format": "svm",
+      "storage": "dense",
+      "urls": [
+        "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/binary/ijcnn1.bz2",
+        "https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/binary/ijcnn1.t.bz2"
+      ],
+      "target": "leading LIBSVM label"
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "wdbc": {
+    "wdbc.data": "d606af411f3e5be8a317a5a8b652b425aaf0ff38ca683d5327ffff94c3695f4a"
+  },
+  "bioresponse": {
+    "45019_22111905.arff": "1cafd7f5afe344e057e51e380d2233dc8702fb35d89bed96512d54e74382c5f5"
+  },
+  "satimage": {
+    "satimage.scale": "b7150252d3117712588d9d5dfeb1a409234340313a93b458f66449a2678d5542",
+    "satimage.scale.t": "da3fb85baadd087beb9e8b32931224c443e26dc3305c09396170ab8997aedf92"
+  },
+  "gisette": {
+    "gisette.zip": "430bb631b3e494659f13763c117f06f5aa8a269b0d8e13ccf5b71d95303f3808"
+  },
+  "usps": {
+    "usps.bz2": "3771e9dd6ba685185f89867b6e249233dd74652389f263963b3b741e994b034f",
+    "usps.t.bz2": "a9c0164e797d60142a50604917f0baa604f326e9a689698763793fa5d12ffc4e"
+  },
+  "magic": {
+    "44125_22103250.arff": "4483b4572b9f48bded4a86b76c9aa723455ea19ee0c83c06ab0289abfe0a0f97"
+  },
+  "protein": {
+    "protein.bz2": "2defdb342ea73d4596015e8bc20312ab3073b5a41deaa7836cc3fc312acd132e",
+    "protein.t.bz2": "b5d12497f7f8b36df017e5323f940778405fe95fd8872bbba482c6b0e141e057"
+  },
+  "miniboone": {
+    "44128_22103253.arff": "40b5eae7fe040e89449cb8e0fbc93e9309f34040ef2358b3830ae9b19ba5e5bc"
+  },
+  "real_sim": {
+    "real-sim.bz2": "7cd52374f55ce62e803ef33ca1c44689427c23d481eff64026f8ba9f53b8cc27"
+  },
+  "epsilon": {
+    "epsilon.tar.gz": "4d7b6dfa67a3b26ae026badde4e87db8bb4810f7d0bdd2787eeeaff4a57e72f7"
+  },
+  "covertype": {
+    "covtype.data.gz": "614360d0257557dd1792834a85a1cdebfadc3c4f30b011d56afee7ffb5b15771"
+  },
+  "higgs": {
+    "HIGGS.csv.gz": "ea302c18164d4e3d916a1e2e83a9a8d07069fa6ebc7771e4c0540d54e593b698"
+  },
+  "susy": {
+    "SUSY.csv.gz": "be56cb5598da8ece4b13912230ee713bab8b3431a7d118e0054ffdf3a2f25664"
+  },
+  "webspam": {
+    "webspam_wc_normalized_unigram.svm.xz": "bb0382a0bba02b1793ac66c9b6fe1c59fad9b4351e5c4dc406e1c4db92f20576"
+  },
+  "ijcnn1": {
+    "ijcnn1.bz2": "450dee8470b168e47b9fae1fc160396b8a809c675737837fce3acd51dcdc0481",
+    "ijcnn1.t.bz2": "acd1db430684fdd3f0c768ecc49aa8e749d0004fc117611220c2aa576a7b6a24"
+  }
+}

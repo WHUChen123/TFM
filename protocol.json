@@ -1,0 +1,45 @@
+{
+  "batch": 16,
+  "reference_rows": 1024,
+  "mi_rows": 8192,
+  "bins": 8,
+  "teacher_width": 128,
+  "retrieval_width": 32,
+  "hnsw_links": 32,
+  "hnsw_construction": 200,
+  "hnsw_search": 256,
+  "near_probes": 16,
+  "near_context": 128,
+  "h": 16,
+  "alpha": 1,
+  "groups": 3,
+  "rounds": 2,
+  "epsilon": 0.02,
+  "vip_seconds": 600,
+  "threads": 4,
+  "members": 1,
+  "precision": "float32",
+  "profile_repetitions": 3,
+  "checkpoint_sha256": "ece4d67eadfea42eb0e610df5189bea60cb7f31073d81e9c7a019b76eacf0be3",
+  "seed": 11,
+  "full_rows": 10000,
+  "full_width": 500,
+  "timed": [
+    "wdbc",
+    "bioresponse",
+    "satimage",
+    "gisette",
+    "usps"
+  ],
+  "sweep_epsilon": [
+    0,
+    0.01,
+    0.02,
+    0.03,
+    0.04,
+    0.05
+  ],
+  "vip_widths": {
+    "webspam": 64
+  }
+}
